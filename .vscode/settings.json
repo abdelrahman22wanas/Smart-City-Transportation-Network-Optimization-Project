@@ -1,0 +1,6 @@
+{
+  "java.project.sourcePaths": [
+    "java_version/src"
+  ],
+  "java.project.outputPath": "java_version/bin"
+}
