@@ -2,6 +2,7 @@ package smartcity.core;
 
 import java.nio.file.Path;
 import java.nio.file.Paths;
+import java.time.LocalTime;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -20,15 +21,15 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ScrollPane;
 import javafx.scene.control.Separator;
-import javafx.scene.control.Tab;
-import javafx.scene.control.TabPane;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.layout.BorderPane;
 import javafx.scene.layout.GridPane;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.stage.Stage;
 import smartcity.model.PathResult;
@@ -55,6 +56,12 @@ public class SmartCityFxApp extends Application {
     private final Label cacheCardValue = new Label("hits=0 misses=0");
     private final Map<String, Double> chartMetrics = new LinkedHashMap<>();
     private final XYChart.Series<String, Number> insightsSeries = new XYChart.Series<>();
+    private StackPane contentStack;
+    private VBox resultsPane;
+    private ScrollPane insightsPane;
+    private VBox guidePane;
+    private Label headerLabel;
+    private Label headerHintLabel;
 
     @Override
     public void start(Stage stage) {
@@ -66,7 +73,7 @@ public class SmartCityFxApp extends Application {
 
         BorderPane root = new BorderPane();
         root.setPadding(new Insets(14));
-        root.setStyle("-fx-background-color: linear-gradient(to bottom, #f8fafc, #eef2f7);");
+        root.getStyleClass().add("app-root");
 
         periodBox.getItems().addAll("morning", "afternoon", "evening", "night");
         periodBox.setValue("morning");
@@ -77,12 +84,12 @@ public class SmartCityFxApp extends Application {
         VBox leftPanel = new VBox(10);
         leftPanel.setPadding(new Insets(12));
         leftPanel.setPrefWidth(410);
-        leftPanel.setStyle("-fx-background-color: #ffffff; -fx-background-radius: 10; -fx-border-color: #d6deea; -fx-border-radius: 10;");
+        leftPanel.getStyleClass().add("panel-card");
 
-        Label title = new Label("Smart City Operations Panel");
-        title.setStyle("-fx-font-size: 20px; -fx-font-weight: bold; -fx-text-fill: #0f172a;");
-        Label subtitle = new Label("Pick inputs, run optimization tasks, then review structured results.");
-        subtitle.setStyle("-fx-text-fill: #475569;");
+        headerLabel = new Label("Smart City Operations Panel");
+        headerLabel.getStyleClass().add("app-title");
+        headerHintLabel = new Label(buildWelcomeText());
+        headerHintLabel.getStyleClass().add("muted-text");
 
         GridPane routeGrid = new GridPane();
         routeGrid.setHgap(10);
@@ -122,6 +129,23 @@ public class SmartCityFxApp extends Application {
         Button demoButton = new Button("Run Full Scenario");
         Button clearButton = new Button("Clear Output");
 
+        setTooltip(loadButton, "Load CSV data and populate the dropdowns.");
+        setTooltip(mstButton, "Build the infrastructure network using the modified MST logic.");
+        setTooltip(routeButton, "Compare shortest distance and time-aware routes.");
+        setTooltip(emergencyButton, "Find the nearest medical route.");
+        setTooltip(transitButton, "Allocate extra buses and trains with dynamic programming.");
+        setTooltip(maintenanceButton, "Choose maintenance projects within budget.");
+        setTooltip(signalButton, "Assign signal timings for busy intersections.");
+        setTooltip(preemptionButton, "Rank intersections for emergency preemption.");
+        setTooltip(demoButton, "Run every algorithm in sequence.");
+        setTooltip(clearButton, "Clear the results output.");
+        setTooltip(sourceBox, "Select the starting node.");
+        setTooltip(targetBox, "Select the destination node.");
+        setTooltip(periodBox, "Choose the traffic period.");
+        setTooltip(busesField, "Extra buses available.");
+        setTooltip(trainsField, "Extra trains available.");
+        setTooltip(budgetField, "Maintenance budget in million EGP.");
+
         loadButton.setMaxWidth(Double.MAX_VALUE);
         mstButton.setMaxWidth(Double.MAX_VALUE);
         routeButton.setMaxWidth(Double.MAX_VALUE);
@@ -146,15 +170,15 @@ public class SmartCityFxApp extends Application {
             clearButton);
 
         Label routeSection = new Label("Routing Inputs");
-        routeSection.setStyle("-fx-font-weight: bold; -fx-text-fill: #1e293b;");
+        routeSection.getStyleClass().add("section-title");
         Label planningSection = new Label("Planning Inputs");
-        planningSection.setStyle("-fx-font-weight: bold; -fx-text-fill: #1e293b;");
+        planningSection.getStyleClass().add("section-title");
         Label actionSection = new Label("Actions");
-        actionSection.setStyle("-fx-font-weight: bold; -fx-text-fill: #1e293b;");
+        actionSection.getStyleClass().add("section-title");
 
         leftPanel.getChildren().addAll(
-            title,
-            subtitle,
+            headerLabel,
+            headerHintLabel,
             new Separator(),
             routeSection,
             routeGrid,
@@ -167,11 +191,11 @@ public class SmartCityFxApp extends Application {
 
         outputArea.setEditable(false);
         outputArea.setWrapText(true);
-        outputArea.setStyle("-fx-font-family: Consolas; -fx-font-size: 12px;");
+        outputArea.getStyleClass().add("output-area");
 
         guideArea.setEditable(false);
         guideArea.setWrapText(true);
-        guideArea.setStyle("-fx-font-size: 13px;");
+        guideArea.getStyleClass().add("output-area");
         guideArea.setText(buildGuideText());
 
         VBox cardsContainer = new VBox(10);
@@ -202,39 +226,59 @@ public class SmartCityFxApp extends Application {
         refreshChart();
 
         Label insightsHint = new Label("Cards and chart update each time you run an action.");
-        insightsHint.setStyle("-fx-text-fill: #475569;");
+        insightsHint.getStyleClass().add("muted-text");
         cardsContainer.getChildren().addAll(cardsGrid, insightsHint, insightsChart);
-        ScrollPane insightsPane = new ScrollPane(cardsContainer);
+        insightsPane = new ScrollPane(cardsContainer);
         insightsPane.setFitToWidth(true);
-        insightsPane.setStyle("-fx-background: transparent; -fx-background-color: transparent;");
+        insightsPane.getStyleClass().add("transparent-scroll");
 
-        Tab outputTab = new Tab("Results", outputArea);
-        outputTab.setClosable(false);
-        Tab insightsTab = new Tab("Insights", insightsPane);
-        insightsTab.setClosable(false);
-        Tab guideTab = new Tab("How It Works", guideArea);
-        guideTab.setClosable(false);
-        TabPane rightTabs = new TabPane(outputTab, insightsTab, guideTab);
+        resultsPane = new VBox(10, outputArea);
+        resultsPane.setPadding(new Insets(10));
+        resultsPane.getStyleClass().add("panel-card");
+
+        guidePane = new VBox(10, guideArea);
+        guidePane.setPadding(new Insets(10));
+        guidePane.getStyleClass().add("panel-card");
+
+        insightsPane = new ScrollPane(cardsContainer);
+        insightsPane.setFitToWidth(true);
+        insightsPane.getStyleClass().add("transparent-scroll");
+
+        contentStack = new StackPane(resultsPane, insightsPane, guidePane);
+        showContent(resultsPane);
+
+        VBox navRail = new VBox(10);
+        navRail.setPadding(new Insets(12));
+        navRail.setPrefWidth(170);
+        navRail.getStyleClass().add("panel-card");
+        navRail.getChildren().addAll(
+            new Label("Navigate"),
+            navButton("Overview", () -> showContent(resultsPane)),
+            navButton("Insights", () -> showContent(insightsPane)),
+            navButton("Help", () -> showContent(guidePane)),
+            navButton("Results", () -> showContent(resultsPane)));
 
         HBox statusBar = new HBox(10);
         statusBar.setAlignment(Pos.CENTER_LEFT);
         statusBar.setPadding(new Insets(8, 12, 8, 12));
-        statusBar.setStyle("-fx-background-color: #ffffff; -fx-background-radius: 8; -fx-border-color: #d6deea; -fx-border-radius: 8;");
+        statusBar.getStyleClass().add("status-bar");
         Label statusPrefix = new Label("Status:");
-        statusPrefix.setStyle("-fx-font-weight: bold;");
         Region spacer = new Region();
         HBox.setHgrow(spacer, Priority.ALWAYS);
-        statusLabel.setStyle("-fx-text-fill: #0f766e;");
-        statusBar.getChildren().addAll(statusPrefix, statusLabel, spacer, new Label("Tip: Start with Load Data, then Run Full Scenario."));
+        statusLabel.getStyleClass().add("status-text");
+        Label tipLabel = new Label("Tip: Start with Load Data, then Run Full Scenario.");
+        tipLabel.getStyleClass().add("muted-text");
+        statusBar.getChildren().addAll(statusPrefix, statusLabel, spacer, tipLabel);
 
-        HBox mainContent = new HBox(12, leftPanel, rightTabs);
-        HBox.setHgrow(rightTabs, Priority.ALWAYS);
+        HBox mainContent = new HBox(12, navRail, leftPanel, contentStack);
+        HBox.setHgrow(contentStack, Priority.ALWAYS);
+        HBox.setHgrow(leftPanel, Priority.NEVER);
 
         root.setCenter(mainContent);
         root.setBottom(statusBar);
 
-        loadButton.setStyle("-fx-background-color: #1d4ed8; -fx-text-fill: white; -fx-font-weight: bold;");
-        demoButton.setStyle("-fx-background-color: #047857; -fx-text-fill: white; -fx-font-weight: bold;");
+        loadButton.getStyleClass().add("primary-button");
+        demoButton.getStyleClass().add("success-button");
 
         loadButton.setOnAction(e -> loadData());
         mstButton.setOnAction(e -> runMst());
@@ -250,7 +294,8 @@ public class SmartCityFxApp extends Application {
             setStatus("Output cleared");
         });
 
-        Scene scene = new Scene(root, 1320, 760);
+        Scene scene = new Scene(root, 1440, 800);
+        scene.getStylesheets().add(getClass().getResource("/smartcity/ui/smartcity-dashboard.css").toExternalForm());
         stage.setScene(scene);
         stage.show();
 
@@ -498,14 +543,41 @@ public class SmartCityFxApp extends Application {
         statusLabel.setText(text);
     }
 
+    private String buildWelcomeText() {
+        int hour = LocalTime.now().getHour();
+        String greeting = hour < 12 ? "Good morning" : hour < 18 ? "Good afternoon" : "Good evening";
+        return greeting + ". Use the nav rail for sections, the left panel for inputs, and the tabs for outputs.";
+    }
+
+    private void setTooltip(javafx.scene.Node node, String text) {
+        Tooltip.install(node, new Tooltip(text));
+    }
+
+    private void showContent(javafx.scene.Node node) {
+        for (javafx.scene.Node child : contentStack.getChildren()) {
+            child.setVisible(child == node);
+            child.setManaged(child == node);
+        }
+    }
+
+    private Button navButton(String text, Runnable action) {
+        Button button = new Button(text);
+        button.getStyleClass().add("nav-button");
+        button.setMaxWidth(Double.MAX_VALUE);
+        button.setOnAction(e -> action.run());
+        return button;
+    }
+
     private VBox createMetricCard(String title, Label value, String background, String accent) {
         Label heading = new Label(title);
-        heading.setStyle("-fx-font-size: 12px; -fx-font-weight: bold; -fx-text-fill: #334155;");
-        value.setStyle("-fx-font-size: 22px; -fx-font-weight: bold; -fx-text-fill: " + accent + ";");
+        heading.getStyleClass().add("metric-title");
+        value.getStyleClass().add("metric-value");
+        value.setStyle("-fx-text-fill: " + accent + ";");
         VBox card = new VBox(6, heading, value);
         card.setPadding(new Insets(10));
         card.setMinWidth(260);
-        card.setStyle("-fx-background-color: " + background + "; -fx-background-radius: 10; -fx-border-color: #cbd5e1; -fx-border-radius: 10;");
+        card.getStyleClass().add("metric-card");
+        card.setStyle("-fx-background-color: " + background + ";");
         return card;
     }
 

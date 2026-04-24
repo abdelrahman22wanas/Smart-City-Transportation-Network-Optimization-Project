@@ -1,0 +1,99 @@
+.app-root {
+    -fx-background-color: linear-gradient(to bottom right, #f8fafc, #eef2ff);
+}
+
+.panel-card {
+    -fx-background-color: white;
+    -fx-background-radius: 14;
+    -fx-border-color: #dbe4f0;
+    -fx-border-radius: 14;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.12), 18, 0.2, 0, 4);
+}
+
+.app-title {
+    -fx-font-size: 22px;
+    -fx-font-weight: 800;
+    -fx-text-fill: #0f172a;
+}
+
+.section-title {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1e293b;
+}
+
+.muted-text {
+    -fx-text-fill: #64748b;
+}
+
+.metric-card {
+    -fx-background-radius: 12;
+    -fx-border-color: rgba(148, 163, 184, 0.35);
+    -fx-border-radius: 12;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.08), 14, 0.18, 0, 3);
+}
+
+.metric-title {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #334155;
+}
+
+.metric-value {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.nav-button {
+    -fx-background-color: #f8fafc;
+    -fx-text-fill: #0f172a;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+    -fx-border-color: #dbe4f0;
+    -fx-border-radius: 10;
+    -fx-padding: 10 12 10 12;
+}
+
+.nav-button:hover {
+    -fx-background-color: #e2e8f0;
+}
+
+.primary-button {
+    -fx-background-color: #1d4ed8;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+}
+
+.success-button {
+    -fx-background-color: #047857;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 10;
+}
+
+.status-bar {
+    -fx-background-color: white;
+    -fx-background-radius: 10;
+    -fx-border-color: #dbe4f0;
+    -fx-border-radius: 10;
+    -fx-effect: dropshadow(gaussian, rgba(15, 23, 42, 0.08), 14, 0.18, 0, 3);
+}
+
+.status-text {
+    -fx-text-fill: #0f766e;
+    -fx-font-weight: bold;
+}
+
+.output-area {
+    -fx-font-family: Consolas;
+    -fx-font-size: 12px;
+}
+
+.transparent-scroll {
+    -fx-background-color: transparent;
+}
+
+.transparent-scroll > .viewport {
+    -fx-background-color: transparent;
+}
